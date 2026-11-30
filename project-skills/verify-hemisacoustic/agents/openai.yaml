@@ -1,0 +1,4 @@
+interface:
+  display_name: "Verify HemisAcoustic"
+  short_description: "Implement and verify acoustic levitation project tasks"
+  default_prompt: "Use $verify-hemisacoustic to complete this project task and report reproducible checks."
