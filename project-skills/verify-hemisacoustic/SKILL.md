@@ -10,6 +10,15 @@ description: Use for every HemisAcoustic project task, including implementation,
 3. Verify the requested behavior with a focused check, then exercise the normal entry point when it establishes the result. For a bug, reproduce it before editing when practical and rerun with the same inputs after editing. For a review, cite the affected files and symbols. For an explanation, show the derivation or source and a checkable example where useful. Review the final diff for unrelated changes and for consistency between code, config and documentation touched by the task.
 4. Choose checks that can disprove the claim. Derive expected results independently of the code under test when practical. Set numerical tolerances from the requirement, precision or reference before judging the output. Record each verdict as **Passed**, **Failed** or **Unverified**. Give the missing dependency, measurement or other blocker for an unverified check, and keep any narrower evidence tied to the claim it supports.
 
+## Python coding style
+
+Use these observed conventions as defaults for new code. Follow the surrounding module when extending an existing interface.
+
+- Use four-space indentation, snake_case for functions and ordinary variables, and PascalCase for classes. Keep established physics symbols such as c0 and rho_p where they make an equation easier to follow.
+- Keep simulation state in solver or environment classes. In executable scripts, use named functions for stages such as trajectory generation, case execution and plotting, with a main() function and a Python main guard to run the workflow.
+- Match the local use of type hints. In solver APIs, annotate NumPy arrays and PyTorch tensors so callers can see the boundary. The training and verification scripts use lighter annotations.
+- Use short comments to explain the physical purpose or sequence of a calculation. Match the language of the file being edited. The training environment uses Vietnamese comments and the straight-line verifier uses English.
+
 ## Choose evidence for the task
 
 - Acoustic field or force: trace geometry and site normals from XML, units, pressure convention, phase split, frequency, material constants and particle size relative to wavelength. Check against an independent formula or implementation with matched parameters. For force, hold phases fixed while differentiating potential. Check sign, magnitude and finite-difference convergence at an off-center point.

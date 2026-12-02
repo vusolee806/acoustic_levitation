@@ -217,6 +217,29 @@ def run_case(case_name, start_pos, target_pos, p0=2.8, speed=0.03, dt_ctrl=0.005
     }
 
 
+def plot_xy_trajectories(results):
+    """Save a full-path overhead view for each simulated case."""
+    fig, axes = plt.subplots(1, len(results), squeeze=False, figsize=(6 * len(results), 4.5))
+    for ax, res in zip(axes[0], results):
+        trap = res["setup"][:, :2] * 1000.0
+        ball = res["real"][:, :2] * 1000.0
+        ax.plot(*ball.T, color="tab:red", lw=2.5, label="Simulated ball")
+        ax.plot(*trap.T, "b--", lw=1.2, label="Commanded trap")
+        ax.scatter(*trap[0], marker="o", facecolors="none", edgecolors="green", label="Start")
+        ax.scatter(*(res["target"][:2] * 1000.0), marker="*", color="black", label="Target")
+        ax.scatter(*ball[-1], marker="+", color="tab:red", label="Final ball")
+        if res["drop_idx"] is not None:
+            ax.scatter(*ball[res["drop_idx"]], marker="x", color="tab:orange", label="First drop")
+        ax.set(title=res["name"], xlabel="X (mm)", ylabel="Y (mm)", aspect="equal")
+        ax.grid(alpha=0.3)
+        ax.legend(fontsize=8)
+    fig.suptitle("Particle tracking in the XY plane")
+    fig.tight_layout()
+    output_dir = os.path.join(PROJECT_ROOT, "logs", "plots")
+    os.makedirs(output_dir, exist_ok=True)
+    fig.savefig(os.path.join(output_dir, "straight_line_xy.png"), dpi=160)
+
+
 def plot_tracking_summary(res_good, res_fail):
     """Side-by-side tracking verification for both Good Case and Fail Case."""
     fig = plt.figure(figsize=(15, 9))
@@ -304,6 +327,7 @@ def main():
         live_heatmap=True,
     )
 
+    plot_xy_trajectories([res_good, res_fail])
     plot_tracking_summary(res_good, res_fail)
 
 
