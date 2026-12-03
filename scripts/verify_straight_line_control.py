@@ -6,6 +6,7 @@ import numpy as np
 import torch
 import matplotlib.pyplot as plt
 import mujoco
+from PIL import Image
 
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if PROJECT_ROOT not in sys.path:
@@ -66,7 +67,7 @@ def compute_moving_slices(solver, x_act, trap_pos, half_span=0.018, res=35):
     return (X_xy * 1000, Y_xy * 1000, P_xy), (X_xz * 1000, Z_xz * 1000, U_xz)
 
 
-def run_case(case_name, start_pos, target_pos, p0=2.8, speed=0.03, dt_ctrl=0.005, live_heatmap=True):
+def run_case(case_name, start_pos, target_pos, p0=2.8, speed=0.03, dt_ctrl=0.005, live_heatmap=True, animation_name=None):
     """
     Simulates a straight-line move in MuJoCo using Naive Twin-Trap radiation forces,
     tracks setup vs. real trajectory, and renders a live XY + XZ moving heatmap.
@@ -109,6 +110,7 @@ def run_case(case_name, start_pos, target_pos, p0=2.8, speed=0.03, dt_ctrl=0.005
     drop_idx = None
 
     if live_heatmap:
+        frames = []
         plt.ion()
         fig, (ax_xy, ax_xz) = plt.subplots(1, 2, figsize=(13.5, 5.5))
         fig.suptitle(f"{case_name} — Live Moving Acoustic Field (Naive Twin-Trap)", fontsize=12)
@@ -163,9 +165,13 @@ def run_case(case_name, start_pos, target_pos, p0=2.8, speed=0.03, dt_ctrl=0.005
             ax_xy.plot(hist[:, 0], hist[:, 1], "c-", lw=2.0, label="Real Ball Path")
             ax_xy.scatter(tp_mm[0], tp_mm[1], color="lime", marker="+", s=130, lw=2, label="Trap Center")
             ax_xy.scatter(bp_mm[0], bp_mm[1], color="cyan", edgecolors="black", s=85, label="Ball (MuJoCo)")
-            ax_xy.set_xlim(tp_mm[0] - 18, tp_mm[0] + 18)
-            ax_xy.set_ylim(tp_mm[1] - 18, tp_mm[1] + 18)
-            ax_xy.set_title(f"XY Pressure |p| (t={times[step_idx]:.2f}s) | Status: {'DROPPED' if dropped else 'TRAPPED'}")
+            # Fixed world coordinates reveal the motion of the pressure field and ball.
+            ax_xy.set_xlim(setup_mm[:, 0].min() - 18, setup_mm[:, 0].max() + 18)
+            ax_xy.set_ylim(setup_mm[:, 1].min() - 18, setup_mm[:, 1].max() + 18)
+            ax_xy.set_aspect("equal")
+            ax_xy.scatter(*setup_mm[-1, :2], marker="*", color="gold", s=100, label="Target")
+            lag_xy_mm = np.linalg.norm(bp_mm[:2] - tp_mm[:2])
+            ax_xy.set_title(f"XY pressure and trajectory (t={mj_data.time:.3f} s)\nXY tracking error {lag_xy_mm:.2f} mm | Status: {'DROPPED' if dropped else 'TRAPPED'}")
             ax_xy.set_xlabel("X (mm)")
             ax_xy.set_ylabel("Y (mm)")
             ax_xy.legend(loc="upper right", fontsize=8)
@@ -183,6 +189,10 @@ def run_case(case_name, start_pos, target_pos, p0=2.8, speed=0.03, dt_ctrl=0.005
             ax_xz.set_ylabel("Z (mm)")
             ax_xz.legend(loc="upper right", fontsize=8)
 
+            if animation_name:
+                fig.canvas.draw()
+                frame = Image.fromarray(np.asarray(fig.canvas.buffer_rgba()))
+                frames.append(frame.convert("RGB").resize((945, 385)).convert("P", palette=Image.Palette.ADAPTIVE))
             plt.pause(0.01)
 
         # Stop shortly after the ball hits the floor so the fail plot stays clean
@@ -190,6 +200,11 @@ def run_case(case_name, start_pos, target_pos, p0=2.8, speed=0.03, dt_ctrl=0.005
             break
 
     if live_heatmap:
+        if animation_name and frames:
+            output_dir = os.path.join(PROJECT_ROOT, "logs", "plots")
+            os.makedirs(output_dir, exist_ok=True)
+            frames[0].save(os.path.join(output_dir, animation_name), save_all=True,
+                           append_images=frames[1:], duration=100, loop=0)
         plt.ioff()
         plt.close(fig)
 
@@ -215,29 +230,6 @@ def run_case(case_name, start_pos, target_pos, p0=2.8, speed=0.03, dt_ctrl=0.005
         "dropped": dropped,
         "drop_idx": drop_idx,
     }
-
-
-def plot_xy_trajectories(results):
-    """Save a full-path overhead view for each simulated case."""
-    fig, axes = plt.subplots(1, len(results), squeeze=False, figsize=(6 * len(results), 4.5))
-    for ax, res in zip(axes[0], results):
-        trap = res["setup"][:, :2] * 1000.0
-        ball = res["real"][:, :2] * 1000.0
-        ax.plot(*ball.T, color="tab:red", lw=2.5, label="Simulated ball")
-        ax.plot(*trap.T, "b--", lw=1.2, label="Commanded trap")
-        ax.scatter(*trap[0], marker="o", facecolors="none", edgecolors="green", label="Start")
-        ax.scatter(*(res["target"][:2] * 1000.0), marker="*", color="black", label="Target")
-        ax.scatter(*ball[-1], marker="+", color="tab:red", label="Final ball")
-        if res["drop_idx"] is not None:
-            ax.scatter(*ball[res["drop_idx"]], marker="x", color="tab:orange", label="First drop")
-        ax.set(title=res["name"], xlabel="X (mm)", ylabel="Y (mm)", aspect="equal")
-        ax.grid(alpha=0.3)
-        ax.legend(fontsize=8)
-    fig.suptitle("Particle tracking in the XY plane")
-    fig.tight_layout()
-    output_dir = os.path.join(PROJECT_ROOT, "logs", "plots")
-    os.makedirs(output_dir, exist_ok=True)
-    fig.savefig(os.path.join(output_dir, "straight_line_xy.png"), dpi=160)
 
 
 def plot_tracking_summary(res_good, res_fail):
@@ -311,10 +303,11 @@ def main():
     res_good = run_case(
         case_name="GOOD CASE (Strong Acoustic Zone)",
         start_pos=[0.0, 0.0, 0.0],
-        target_pos=[0.020, 0.0, 0.005],
+        target_pos=[0.016, 0.012, 0.0],
         p0=P0,
         speed=SPEED,
         live_heatmap=True,
+        animation_name="straight_line_xy_tracking.gif",
     )
 
     # FAIL CASE: Straight line pushing into the weak edge where Fz_max drops below mg
@@ -325,9 +318,9 @@ def main():
         p0=P0,
         speed=SPEED,
         live_heatmap=True,
+        animation_name="straight_line_xy_drop.gif",
     )
 
-    plot_xy_trajectories([res_good, res_fail])
     plot_tracking_summary(res_good, res_fail)
 
 

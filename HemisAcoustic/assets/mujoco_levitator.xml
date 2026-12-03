@@ -358,7 +358,7 @@
             <freejoint/>
             <!-- Added fluid properties to dampen the vibrations 
              fluidshape="sphere" fluidcoef="1 1 1 1 1 1"--> 
-    <geom type="sphere" size="0.0018" density="40" rgba="1 0.8 0 1" fluidshape="ellipsoid" fluidcoef="1 1 1 1 1"/>
+    <geom type="sphere" size="0.0018" density="40" rgba="1 0.8 0 1" fluidshape="ellipsoid"/>
         </body>
     </worldbody>
 
