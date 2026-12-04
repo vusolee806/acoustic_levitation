@@ -20,7 +20,7 @@ class HemisphereAcousticSolver:
         rho_p=40.0,
         c_p=1150.0,
         r_p=0.0018,
-        p0=25.0,
+        p0=4.25,
         transducer_radius=0.005,
         use_exact_bessel=True,
     ):

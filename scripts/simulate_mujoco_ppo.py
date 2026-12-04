@@ -58,9 +58,8 @@ def generate_ppo_trajectory(config, model_version="_v8", custom_target=None):
     return np.array(waypoints), target_pos
 
 
-def smooth_and_interpolate_path(waypoints, dt_rl=0.1, dt_sim=0.002):
-    """2. Upsample coarse PPO waypoints to fine control steps."""
-    # Remove consecutive duplicate points if any
+def smooth_and_interpolate_path(waypoints, dt_rl=0.02, dt_sim=0.005):
+    """Upsample coarse PPO waypoints to fine control steps (inclusive of end point)."""
     diffs = np.linalg.norm(np.diff(waypoints, axis=0), axis=1)
     valid_mask = np.insert(diffs > 1e-6, 0, True)
     waypoints = waypoints[valid_mask]
@@ -69,8 +68,9 @@ def smooth_and_interpolate_path(waypoints, dt_rl=0.1, dt_sim=0.002):
     if n_pts < 2:
         return waypoints
 
-    t_coarse = np.linspace(0, (n_pts - 1) * dt_rl, n_pts)
-    t_fine = np.arange(0, t_coarse[-1], dt_sim)
+    t_coarse = np.linspace(0.0, (n_pts - 1) * dt_rl, n_pts)
+    n_fine = max(2, int(round(t_coarse[-1] / dt_sim)) + 1)
+    t_fine = np.linspace(0.0, t_coarse[-1], n_fine)
 
     kind = 'cubic' if n_pts > 3 else 'linear'
     interpolator = interp1d(t_coarse, waypoints, axis=0, kind=kind)
@@ -136,7 +136,7 @@ def main():
     # Workspace limits: X, Y in [-0.04, 0.04], Z in [-0.015, 0.015]
     # =========================================================================
     CUSTOM_TARGET = [0.025, -0.015, 0.005]  # Example: X=+25mm, Y=-15mm, Z=+5mm
-    MODEL_VERSION = "_v7"
+    MODEL_VERSION = "_v8"
     PLAYBACK_DELAY = 0.015  # Increase this (e.g. 0.03) to make the animation slower!
 
     print("=== 1. GENERATE PATH FROM PPO MODEL ===")
@@ -151,6 +151,8 @@ def main():
     print(f"Start: {waypoints[0].round(4)} m -> Target: {target_pos.round(4)} m")
 
     # Interpolate path (dt_sim=0.005 gives smooth movement speed)
+
+    DT_SIM = 0.005
     fine_trap_path = smooth_and_interpolate_path(
         waypoints, dt_rl=config['env']['delta_time'], dt_sim=0.005
     )
@@ -161,7 +163,7 @@ def main():
     mj_data = mujoco.MjData(mj_model)
 
     # p0=40.0 provides strong acoustic radiation force to overcome gravity
-    acoustic_solver = HemisphereAcousticSolver(mj_model, p0=40.0)
+    acoustic_solver = HemisphereAcousticSolver(mj_model, p0=4.25)
 
     # Locate 'test_ball' in MuJoCo
     ball_body_id = mujoco.mj_name2id(mj_model, mujoco.mjtObj.mjOBJ_BODY, "test_ball")
@@ -187,7 +189,7 @@ def main():
     hold_start_steps = 100
     hold_end_steps = 150
     total_steps = hold_start_steps + len(fine_trap_path) + hold_end_steps
-    substeps_per_trap_update = 10  # 10 * 0.0001s = 1ms physics per control step
+    substeps_per_trap_update = max(1, int(round(DT_SIM / mj_model.opt.timestep)))  # 50 * 0.0001s = 5ms
 
     with mujoco.viewer.launch_passive(mj_model, mj_data) as viewer:
         # Point camera nicely at the center of the bowl
@@ -195,7 +197,7 @@ def main():
         viewer.cam.distance = 0.22
         viewer.cam.elevation = -25
         viewer.cam.azimuth = 45
-
+        dropped = False
         for step_idx in range(total_steps):
             if not viewer.is_running():
                 break
@@ -212,24 +214,30 @@ def main():
                 trap_pos = fine_trap_path[-1]
 
             # Step MuJoCo physics
+            x_act = acoustic_solver.solve_phases_naive(trap_pos, twin_trap=True)
+
             for _ in range(substeps_per_trap_update):
                 ball_pos = mj_data.qpos[qpos_adr:qpos_adr+3].copy()
                 ball_vel = mj_data.qvel[qvel_adr:qvel_adr+3].copy()
+# temporary turn off F_drag because the mujoco already built in drag force
+                F_rad = acoustic_solver.compute_radiation_force_from_phases(ball_pos, x_act)
+                F_drag = -1.5e-5 * ball_vel * 0
 
-                # 1. Compute 3D Acoustic Radiation Force F_rad = -grad(U)
-                F_rad = acoustic_solver.compute_radiation_force(ball_pos, trap_pos)
-
-                # 2. Add physical air damping (Stokes drag) to prevent high-frequency oscillation
-                F_drag = -0.00015 * ball_vel
-
-                # 3. Apply Cartesian force directly to test_ball's center of mass (Fixes mj_applyFT TypeError!)
                 mj_data.xfrc_applied[ball_body_id, :3] = F_rad + F_drag
                 mj_data.xfrc_applied[ball_body_id, 3:] = 0.0
-
                 mujoco.mj_step(mj_model, mj_data)
 
             # Record actual ball position during the movement phase
             current_ball_pos = mj_data.qpos[qpos_adr:qpos_adr+3].copy()
+            # drop checking
+            if (not dropped) and (
+                (trap_pos[2] - current_ball_pos[2] > 0.012)
+                or (np.linalg.norm(current_ball_pos - trap_pos) > 0.015)
+            ):
+                dropped = True
+                print(f"[!] DROP DETECTED at step {step_idx} | "
+                      f"trap={trap_pos*1000} mm | ball={current_ball_pos*1000} mm")
+                
             if hold_start_steps <= step_idx < hold_start_steps + len(fine_trap_path):
                 actual_ball_path.append(current_ball_pos)
                 if step_idx % 5 == 0:
