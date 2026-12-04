@@ -104,10 +104,11 @@ def main():
         print(f"-> Live solver differs from both (max diff vs old={diff_live_old:.4f}, vs new={diff_live_new:.4f}).")
 
     # 3. Side-by-side 3D quiver visualization
+    # 3. Side-by-side 3D quiver visualization: LIVE code vs Desired (site_xmat)
     fig = plt.figure(figsize=(14, 6.5))
     panels = [
-        ("OLD Code: body_quat Normals", old_pos * 1000.0, old_norm, "red"),
-        ("MODIFIED Code: site_xmat Normals", new_pos * 1000.0, new_norm, "dodgerblue"),
+        ("LIVE Solver (HemisphereAcousticSolver)", live_pos * 1000.0, live_norm, "red"),
+        ("DESIRED Direction (site_xmat)", new_pos * 1000.0, new_norm, "dodgerblue"),
     ]
 
     for idx, (title, pos_mm, norm, color) in enumerate(panels, start=1):
