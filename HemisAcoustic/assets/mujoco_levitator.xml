@@ -4,9 +4,27 @@
     <!-- Set standard air density (1.225) and viscosity (1.85e-5) -->
     <!-- Lower timestep to 0.1 milliseconds for high stability -->
     <option timestep="0.0001" density="1.225" viscosity="1.85e-5"/>
-
+    <!-- 1. Global brightness, horizon haze, and crisp shadows -->
+    <visual>
+        <headlight diffuse="0.65 0.65 0.65" ambient="0.35 0.35 0.35" specular="0.1 0.1 0.1"/>
+        <rgba haze="0.88 0.93 0.98 1"/>
+        <quality shadowsize="4096"/>
+    </visual>
+    <!-- 2. Bright skybox gradient + checkered floor texture -->
     <asset>
-        <material name="sensor_mat" rgba="0.2 0.6 1 1"/>
+        <!-- Sky: soft sky-blue top (rgb1) fading to bright horizon (rgb2) -->
+        <texture type="skybox" builtin="gradient"
+                 rgb1="0.55 0.75 0.95" rgb2="0.90 0.94 0.98"
+                 width="512" height="3072"/>
+
+        <!-- Floor: light gray/blue-gray grid with subtle tile borders -->
+        <texture type="2d" name="groundplane" builtin="checker" mark="edge"
+                 rgb1="0.88 0.90 0.92" rgb2="0.78 0.82 0.86" markrgb="0.68 0.73 0.78"
+                 width="300" height="300"/>
+        <material name="groundplane" texture="groundplane"
+                  texuniform="true" texrepeat="10 10" reflectance="0.15"/>
+
+        <material name="sensor_mat" rgba="0.2 0.6 1 1" specular="0.4" shininess="0.5"/>
         <!-- Dark gray matte housing for the 3D-printed bowl -->
         <material name="bowl_mat" rgba="0.25 0.25 0.28 1" specular="0.2" roughness="0.8"/>
         <mesh name="bowl_mesh" file="bowl.obj"/>

@@ -217,7 +217,7 @@ def main():
                 ball_vel = mj_data.qvel[qvel_adr:qvel_adr + 3].copy()
 
                 F_rad = acoustic_solver.compute_radiation_force(ball_pos, trap_pos)
-                F_drag = -0.00015 * ball_vel
+                F_drag = -0.00015 * ball_vel * 0
 
                 mj_data.xfrc_applied[ball_body_id, :3] = F_rad + F_drag
                 mj_data.xfrc_applied[ball_body_id, 3:] = 0.0
