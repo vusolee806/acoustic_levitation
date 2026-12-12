@@ -143,7 +143,7 @@ def main():
     # Set CUSTOM_TARGET = None for a random target, or [x, y, z] in meters.
     # Valid interior ellipsoid: (x/0.03)^2 + (y/0.03)^2 + (z/0.015)^2 < 1.0
     # =========================================================================
-    CUSTOM_TARGET = [0.018, -0.052, 0.009]  # Ellipsoid = 0.631 <= 1.0 (Valid)
+    CUSTOM_TARGET = [0.009, -0.012, 0.009]  # Ellipsoid = 0.631 <= 1.0 (Valid)
     PLAYBACK_DELAY = 0.015
 
     print("=== 1. GENERATE PATH FROM SB3 SAC MODEL ===")
@@ -151,7 +151,7 @@ def main():
     with open(config_path, "r", encoding="utf-8") as f:
         config = yaml.safe_load(f)
 
-    model_version = config["train"].get("model_version", "_v2")
+    model_version = config["train"].get("model_version", "_v4")
 
     waypoints, target_pos = generate_sac_trajectory(
         config, model_version=model_version, custom_target=CUSTOM_TARGET
@@ -168,7 +168,7 @@ def main():
     mj_model = mujoco.MjModel.from_xml_path(xml_path)
     mj_data = mujoco.MjData(mj_model)
 
-    acoustic_solver = HemisphereAcousticSolver(mj_model, p0=40.0)
+    acoustic_solver = HemisphereAcousticSolver(mj_model, p0=4.80)
 
     ball_body_id = mujoco.mj_name2id(mj_model, mujoco.mjtObj.mjOBJ_BODY, "test_ball")
     ball_jnt_id = mj_model.body_jntadr[ball_body_id]

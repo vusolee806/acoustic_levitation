@@ -11,20 +11,22 @@ env:
 
 train:
   algo: "SAC"
+  n_envs: 4
   total_timesteps: 150000
   save_path: "logs/checkpoints/sac_single_particle"
-  model_version: "_v2"
+  model_version: "_v4"
 
   learning_rate: 0.0003
-  buffer_size: 100000
+  buffer_size: 150000
   learning_starts: 2000
   batch_size: 256
   tau: 0.005
-  gamma: 0.98
+  gamma: 0.99
   train_freq: 1
   gradient_steps: 1
-  ent_coef: "auto_0.1"
-  net_arch: [256, 256]
+  ent_coef: "auto_0.2"
+  target_entropy: -3.0
+  net_arch: [128, 128]
 
   eval_freq: 10000
   n_eval_episodes: 30
