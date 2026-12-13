@@ -159,7 +159,7 @@ def run_case(
     case_name,
     start_pos,
     target_pos,
-    p0=4.5,
+    p0=4.8,
     speed=0.03,
     dt_ctrl=0.005,
     render_mujoco=True,
@@ -484,7 +484,7 @@ def plot_tracking_summary(res_good, res_fail):
 
 
 def main():
-    P0 = 4.25
+    P0 = 4.8
     SPEED = 0.03  # 30 mm/s straight-line motion
 
     # Mặc định bật MuJoCo 3D viewer và tắt live_heatmap 2D để chuyển động 3D mượt trên Windows.

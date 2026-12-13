@@ -65,6 +65,18 @@ class SaveBestSACCallback(BaseCallback):
         success_rate = successes / self.n_eval_episodes
         mean_reward = float(np.mean(episode_rewards))
         mean_success_steps = float(np.mean(success_steps)) if success_steps else np.inf
+        self.logger.record("eval/success_rate", success_rate)
+        self.logger.record("eval/mean_success_steps", mean_success_steps if np.isfinite(mean_success_steps) else -1.0)
+        self.logger.record("eval/mean_reward", mean_reward)
+        self.history.append({
+            "timesteps": self.num_timesteps,
+            "successes": successes,
+            "n_eval": self.n_eval_episodes,
+            "success_rate_pct": round(success_rate * 100.0, 2),
+            "mean_success_steps": round(mean_success_steps, 3) if np.isfinite(mean_success_steps) else "",
+            "mean_reward": round(mean_reward, 3),
+            "is_best": 0,
+        })
 
         if self.verbose:
             steps_str = f"{mean_success_steps:5.1f}" if np.isfinite(mean_success_steps) else "  N/A"
@@ -86,6 +98,7 @@ class SaveBestSACCallback(BaseCallback):
                 improved = True
 
         if improved:
+            self.history[-1]["is_best"] = 1
             self.best_success_rate = success_rate
             self.best_mean_success_steps = mean_success_steps
             self.best_mean_reward = mean_reward

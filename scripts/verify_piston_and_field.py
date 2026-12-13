@@ -130,7 +130,7 @@ def compute_workspace_strength_map(solver, x_lim=0.065, z_min=-0.040, z_max=0.05
 
 
 def main():
-    P0 = 3.0  # Realistic transducer amplitude (Pa*m); produces ~2,700 Pa focus at origin
+    P0 = 4.8  # Realistic transducer amplitude (Pa*m); produces ~2,700 Pa focus at origin
 
     xml_path = os.path.join(PROJECT_ROOT, "HemisAcoustic", "assets", "mujoco_levitator.xml")
     mj_model = mujoco.MjModel.from_xml_path(xml_path)
