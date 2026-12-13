@@ -27,6 +27,8 @@ class SaveBestSACCallback(BaseCallback):
         self.best_success_rate = -1.0
         self.best_mean_success_steps = np.inf
         self.best_mean_reward = -np.inf
+        self.history = []
+        self.csv_path = self.save_prefix + "_eval_log.csv"
 
     def _on_step(self) -> bool:
         # Trigger based on total env timesteps (works reliably with multiple parallel envs)
@@ -66,8 +68,10 @@ class SaveBestSACCallback(BaseCallback):
         mean_reward = float(np.mean(episode_rewards))
         mean_success_steps = float(np.mean(success_steps)) if success_steps else np.inf
         self.logger.record("eval/success_rate", success_rate)
-        self.logger.record("eval/mean_success_steps", mean_success_steps if np.isfinite(mean_success_steps) else -1.0)
+        if np.isfinite(mean_success_steps):
+            self.logger.record("eval/mean_success_steps", mean_success_steps)
         self.logger.record("eval/mean_reward", mean_reward)
+
         self.history.append({
             "timesteps": self.num_timesteps,
             "successes": successes,
@@ -105,6 +109,12 @@ class SaveBestSACCallback(BaseCallback):
             self.model.save(self.save_prefix + ".zip")
             if self.verbose:
                 print(f"  -> Saved new best SAC model to {self.save_prefix}.zip")
+
+        # Ghi đè toàn bộ lịch sử ở MỌI mốc eval (đặt ngoài if improved để không mất các mốc sau best)
+        with open(self.csv_path, "w", newline="", encoding="utf-8") as f:
+            writer = csv.DictWriter(f, fieldnames=list(self.history[0].keys()))
+            writer.writeheader()
+            writer.writerows(self.history)
 
         return True
 
