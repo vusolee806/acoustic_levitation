@@ -25,3 +25,15 @@ log/
 *.npy
 *.npz
 *.csv
+
+# Local research reference and experimental data
+/insitu_optimization/
+/realData/
+/digital_twin_realData.md
+/reports/digital_twin_realData.md
+
+# Generated Python packaging and test artifacts
+*.egg-info/
+.pytest_cache/
+/build/
+/dist/

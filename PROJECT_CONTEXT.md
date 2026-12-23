@@ -185,6 +185,12 @@ Details below come from `simulate_mujoco_sac.py`; the PPO and DDPG versions were
 - Viewer colors: red = target, green = trap, blue dots = planned path, yellow = actual ball path.
 - Opens a MuJoCo viewer and a matplotlib window, so it needs a display.
 
+### Optional offline twin (current code takes precedence over older notes above)
+
+`python -m scripts.digital_twin --demo` uses `HemisAcoustic/digital_twin.py` independently
+of training. The active SAC replay uses p0 = 4.8 Pa m and XML fluid drag. The solver reads
+site poses, with the phase split following trap X. See [usage and verification](reports/digital_twin.md).
+
 ## 10. Noise models (`HemisAcoustic/utils/noise_models.py`, not yet used)
 
 - `KinematicNoiseWrapper(env, noise_cfg)`: gym wrapper for domain randomization.

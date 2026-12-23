@@ -47,3 +47,9 @@ If the checkpoint is missing, train the corresponding policy first.
 - [Acoustic solver](HemisAcoustic/physics/acoustic_force_hemi.py) computes pressure, Gor’kov potential and radiation force.
 - [Planning environment](HemisAcoustic/envs/train_env_single.py) defines particle motion, observations and rewards.
 - [Configuration files](configs/) set workspace dimensions, training parameters and checkpoint paths.
+
+## Optional offline digital twin
+
+Run `python -m scripts.digital_twin --demo` from the project root (Python 3.11).
+See [replay, calibration and checks](reports/digital_twin.md) and the
+[hardware data request](hardware_twin/README.md). Training and policy replay remain independent.

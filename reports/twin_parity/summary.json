@@ -1,0 +1,20 @@
+{
+  "duration_ms": 525.0,
+  "steps": 5250,
+  "peak_mm": 1.8050556432872336,
+  "rms_mm": 1.0063519668055156,
+  "final_mm": 0.9682228708873145,
+  "within_1mm": true,
+  "first_loss_ms": null,
+  "camera": null,
+  "run_id": "synthetic",
+  "origin_us": 0,
+  "p0_pa_m": 4.8,
+  "extra_drag_ns_m": 1.5e-05,
+  "initial_mm": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "channels": null
+}
